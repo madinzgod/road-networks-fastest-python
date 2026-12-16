@@ -1,34 +1,64 @@
 import os
-from heapq import heappush, heappop
+from _heapq import heappush, heappop
+from _json import make_scanner
+
+INF = 1 << 62
+TBL = bytes.maketrans(b" \n", b",,")
+
+
+class _Ctx:
+    object_hook = None
+    parse_int = int
+    parse_float = float
+    parse_constant = float
+    strict = True
+    object_pairs_hook = None
+    memo = {}
+
+
+_scan = make_scanner(_Ctx())
 
 
 def solve(data):
-    it = iter(data.split())
-    t = int(next(it))
+    # The input is plain decimal integers separated by single spaces and
+    # newlines, so it becomes a JSON array by swapping separators for
+    # commas; the C scanner then parses every integer in one pass.
+    a = _scan((b"[" + data.translate(TBL) + b"0]").decode(), 0)[0]
+    it = iter(a)
+    t = next(it)
     out = []
+    push = heappush
+    pop = heappop
     for _ in range(t):
-        n = int(next(it)); m = int(next(it)); s = int(next(it))
-        hubs = [int(next(it)) for _ in range(s)]
+        n = next(it); m = next(it); s = next(it)
+        hubs = [next(it) for _ in range(s)]
         adj = [[] for _ in range(n)]
-        for _ in range(m):
-            u = int(next(it)); v = int(next(it)); w = int(next(it))
-            adj[u].append((v, w))
-        dist = [None] * n
+        for _, u, v, w in zip(range(m), it, it, it):
+            adj[u].append((v << 20) | w)
+        dist = [INF] * n
         heap = []
         for h in hubs:
             dist[h] = 0
-            heappush(heap, (0, h))
+            push(heap, h)
+        count = 0
+        total = 0
         while heap:
-            d, u = heappop(heap)
+            key = pop(heap)
+            d = key >> 13
+            u = key & 8191
             if d != dist[u]:
                 continue
-            for v, w in adj[u]:
-                nd = d + w
-                if dist[v] is None or nd < dist[v]:
+            count += 1
+            total += d
+            if count == n:
+                break
+            for e in adj[u]:
+                v = e >> 20
+                nd = d + (e & 1048575)
+                if nd < dist[v]:
                     dist[v] = nd
-                    heappush(heap, (nd, v))
-        reach = [d for d in dist if d is not None]
-        out.append(f"{len(reach)} {sum(reach)}")
+                    push(heap, (nd << 13) | v)
+        out.append(f"{count} {total}")
     return "\n".join(out) + "\n"
 
 
