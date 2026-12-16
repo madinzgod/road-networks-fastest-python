@@ -39,6 +39,16 @@ def solve(data):
         dist = [INF] * n
         count = 0
         total = 0
+        if s == n:
+            # Every node is a hub: all reachable at distance 0, and the
+            # roads never need building.
+            out.append(f"{n} 0")
+            pos += 3 * m
+            it = iter(a[pos:])
+            continue
+        if m == 0:
+            out.append(f"{s} 0")
+            continue
         if n <= 96 and m > 16 * n:
             # Dense small map: keep only the cheapest parallel road per
             # pair in a matrix, then settle by linear scan (no heap).
